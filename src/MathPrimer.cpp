@@ -5,30 +5,31 @@
 
 #include <memory>
 #include "GLFW/glfw3.h"
-#include "Scene.h"
 #include "Renderer.h"
+#include "Settings.h"
+
 
 namespace Quack 
 {
-	void ClosestPointPlane(const std::shared_ptr<Scene> scene);
-	void ClosestPointLine(const std::shared_ptr<Scene> scene);
-	void PolygonClipping(const std::shared_ptr<Scene> scene);
+	void ClosestPointPlane();
+	void ClosestPointLine();
+	void PolygonClipping();
 	void SutherlandHodgmanClipping(glm::vec3* shape, glm::vec3* shapeNormals, int shapeSize, glm::vec3* shapeToBeClipped, int shapeToBeClippedSize);
-	void ClosestPointsOfTwoLines(const std::shared_ptr<Scene> scene);
+	void ClosestPointsOfTwoLines();
 
-	void MathPrimer(const std::shared_ptr<Scene> scene)
+	void MathPrimer()
 	{
-		//ClosestPointPlane(scene);
-		//ClosestPointLine(scene);
-		PolygonClipping(scene);
+		//ClosestPointPlane();
+		//ClosestPointLine();
+		PolygonClipping();
 
-		//ClosestPointsOfTwoLines(scene);
+		//ClosestPointsOfTwoLines();
 	}
 
 
-	void ClosestPointsOfTwoLines(const std::shared_ptr<Scene> scene)
+	void ClosestPointsOfTwoLines()
 	{
-		float currentTime = glfwGetTime();
+		float currentTime = (float)glfwGetTime();
 
 		// Line 1
 		glm::vec3 A = { -1.4f, 0.f, 0.f };
@@ -38,7 +39,7 @@ namespace Quack
 		glm::vec3 C = { -0.7f, -1.f, 0.5f };
 		glm::vec3 D = { 0.5f, 1.5f, 0.5f };
 
-		if (!scene->isPaused || scene->shouldDoOneStep)
+		if (!globalSettings.isPaused || globalSettings.shouldDoOneStep)
 		{
 			A.x += glm::sin(currentTime) * 0.5f;
 			A.y += glm::cos(currentTime) * 0.4f;
@@ -212,11 +213,11 @@ namespace Quack
 		rotateZ(glm::vec3(-0.5f, -0.5f,  0.5f)),
 	};
 
-	void PolygonClipping(const std::shared_ptr<Scene> scene)
+	void PolygonClipping()
 	{
-		float currentTime = glfwGetTime();
+		float currentTime = (float)glfwGetTime();
 
-		if (!scene->isPaused || scene->shouldDoOneStep)
+		if (!globalSettings.isPaused || globalSettings.shouldDoOneStep)
 		{
 			for (glm::vec3& l : cube)
 			{
@@ -312,17 +313,17 @@ namespace Quack
 		}
 
 
-		Renderer::DrawPolygon(clipped.size(), clipped.data(), glm::vec3(1.f, 1.f, 1.f));
+		Renderer::DrawPolygon((int)clipped.size(), clipped.data(), glm::vec3(1.f, 1.f, 1.f));
 
-		Renderer::DrawPolygon(polygonToBeClipped.size(), polygonToBeClipped.data(), glm::vec3(0.f, 0.f, 1.f));
+		Renderer::DrawPolygon((int)polygonToBeClipped.size(), polygonToBeClipped.data(), glm::vec3(0.f, 0.f, 1.f));
 		Renderer::DrawPolygon(shapeSize, shape);
 	}
 
 
 
-	void ClosestPointPlane(const std::shared_ptr<Scene> scene)
+	void ClosestPointPlane()
 	{
-		float currentTime = glfwGetTime();
+		float currentTime = (float)glfwGetTime();
 
 		glm::vec3 point = { -2.f, 0.5f, -4.f };
 		glm::vec4 pointColor = { 1.f, 0.f, 0.f, 1.f };
@@ -330,7 +331,7 @@ namespace Quack
 		glm::vec3 plainPoint = glm::vec3(0.f, 0.f, -5.f);
 		glm::vec3 plainNormal = glm::vec3(0.f, 1.f, 0.f);
 
-		if (!scene->isPaused || scene->shouldDoOneStep)
+		if (!globalSettings.isPaused || globalSettings.shouldDoOneStep)
 		{
 			point.y += glm::cos(currentTime) * 0.4f;
 			point.x += glm::sin(currentTime) * 0.4f;
@@ -351,15 +352,15 @@ namespace Quack
 		Renderer::DrawLine(plainPoint, plainPoint + plainNormal);
 	}
 
-	void ClosestPointLine(const std::shared_ptr<Scene> scene)
+	void ClosestPointLine()
 	{
-		float currentTime = glfwGetTime();
+		float currentTime = (float)glfwGetTime();
 
 		glm::vec3 point = { -1.f, 3.f, -3.f };
 		glm::vec4 pointColor = { 1.f, 0.f, 0.f, 1.f };
 		// Point on line AB: A + t(B-A)
 
-		if (!scene->isPaused || scene->shouldDoOneStep)
+		if (!globalSettings.isPaused || globalSettings.shouldDoOneStep)
 		{
 			point.x += glm::sin(currentTime) * 0.3f;
 			point.y += glm::cos(currentTime) * 0.3f;

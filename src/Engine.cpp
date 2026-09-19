@@ -32,10 +32,11 @@
 #include "ModelLibrary.h"
 #include "LightCube.h"
 #include "Systems.h"
+#include "Settings.h"
 
 namespace Quack
 {
-	void MathPrimer(const std::shared_ptr<Scene> scene);
+	void MathPrimer();
 
 	Engine::Engine()
 	{
@@ -55,7 +56,7 @@ namespace Quack
 
 		camera = std::make_unique<Camera>();
 
-		ModelLibrary::Init();
+		//ModelLibrary::Init();
 
 		QUACK_LOG("Hello Engine!");
 	}
@@ -110,7 +111,7 @@ namespace Quack
 
 	void Engine::OnMouseButtonPressed(const MouseButtonPressedEvent& e)
 	{
-		if (!scene->isPaused)
+		if (!globalSettings.isPaused)
 		{
 			if (e.GetButton() == GLFW_MOUSE_BUTTON_LEFT)
 			{
@@ -146,21 +147,21 @@ namespace Quack
 	void Engine::OnKeyPressed(const KeyPressedEvent& e)
 	{
 		if (e.GetKeyCode() == GLFW_KEY_F)
-			scene->isWireframeMode = !scene->isWireframeMode;
+			globalSettings.isWireframeMode = !globalSettings.isWireframeMode;
 
 		if (e.GetKeyCode() == GLFW_KEY_T)
-			scene->bWarmStart = !scene->bWarmStart;
+			globalSettings.bWarmStart = !globalSettings.bWarmStart;
 
 		if (e.GetKeyCode() == GLFW_KEY_Y)
-			scene->bPositionalCorrection = !scene->bPositionalCorrection;
+			globalSettings.bPositionalCorrection = !globalSettings.bPositionalCorrection;
 
 		if (e.GetKeyCode() == GLFW_KEY_P)
-			scene->isPaused = !scene->isPaused;
+			globalSettings.isPaused = !globalSettings.isPaused;
 
 		if (e.GetKeyCode() == GLFW_KEY_L)
 		{
-			scene->isPaused = true;
-			scene->shouldDoOneStep = true;
+			globalSettings.isPaused = true;
+			globalSettings.shouldDoOneStep = true;
 		}
 
 
@@ -245,6 +246,7 @@ namespace Quack
 				entity2.AddComponent<ShapeComponent>(new NormalCube(halfSize));
 			}
 		}
+
 		else if (e.GetKeyCode() == GLFW_KEY_7)
 		{
 			scene->ClearEntities();
@@ -461,8 +463,7 @@ namespace Quack
 				glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 				camera->Update(dt);
-				ui->StartFrame();
-				scene->dt = dt;
+				ui->StartFrame(dt);
 
 				view = camera->GetView();
 				auto [width, height] = window->GetWindowSize();
@@ -484,19 +485,19 @@ namespace Quack
 
 				shader.SetUniform3fv("viewPos", glm::value_ptr(camera->position));
 
-				if (!scene->isPaused || scene->shouldDoOneStep)
+				if (!globalSettings.isPaused || globalSettings.shouldDoOneStep)
 				{
 					// Physics for entities
 					ApplyForces(scene);
 					Update(scene, dt); // Update physics
 					//UpdateConstraints(scene, dt);
 					CheckCollisions(scene);
-					SolveCollisions(scene);
+					SolveCollisions();
 					UpdateTransform(scene); // Update transformComp with position & rotation from rigidBodyComp after physics simulation
 				}
 
 				// Render entities
-				if (!scene->isWireframeMode)
+				if (!globalSettings.isWireframeMode)
 					RenderShapes(scene, shader);
 				RenderModels(scene, shader);
 				RenderCollisionShapes(scene);
@@ -508,7 +509,7 @@ namespace Quack
 				//lightCube.shader->SetUniform4fm("MVP", glm::value_ptr(projection * view * model));
 				//Renderer::Draw(*lightCube.shape->vao, *lightCube.shape->ibo, *lightCube.shader);
 
-				scene->shouldDoOneStep = false;
+				globalSettings.shouldDoOneStep = false;
 
 				ui->EndFrame();
 				window->Update();

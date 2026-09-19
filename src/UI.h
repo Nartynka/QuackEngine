@@ -13,14 +13,14 @@ namespace Quack
 		
 		void SetContext(Scene* scene);
 
-		void StartFrame();
+		void StartFrame(float dt);
 		void EndFrame();
 
 		void Shutdown();
 	private:
 
 		void RenderMenu();
-		void RenderStats();
+		void RenderStats(float dt);
 
 		void RenderCombo(const char* label, const char* elements[], int count, int& currentIdx);
 

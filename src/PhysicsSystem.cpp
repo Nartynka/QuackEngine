@@ -8,6 +8,7 @@
 #include <gtc/matrix_transform.hpp>
 #include <gtc/type_ptr.hpp>
 #include <gtx/quaternion.hpp>
+#include "Settings.h"
 
 namespace Quack
 {
@@ -382,13 +383,13 @@ namespace Quack
 	}
 
 
-	void SolveCollisions(const std::shared_ptr<Scene> scene)
+	void SolveCollisions()
 	{
 		if (contactManifolds.empty())
 			return;
 
 		// Warm start
-		if(scene->bWarmStart)
+		if(globalSettings.bWarmStart)
 			for (const ContactManifold& manifold : contactManifolds)
 			{
 				// Right now there can be more than 4 contact points and it breaks the simulation
@@ -456,7 +457,7 @@ namespace Quack
 
 				SolveVelocityConstraint(manifold.rigidBody1, manifold.rigidBody2, manifold.transform1, manifold.transform2, manifold.normal, manifold.contactPoints, manifold.accumulatedImpulses, manifold.accumulatedFrictions1, manifold.accumulatedFrictions2);
 				
-				if(scene->bPositionalCorrection)
+				if(globalSettings.bPositionalCorrection)
 					SolvePositionConstraint(manifold.rigidBody1, manifold.rigidBody2, manifold.transform1, manifold.transform2, manifold.normal, manifold.penetration, manifold.contactPoints);
 			}
 		}
@@ -1071,7 +1072,7 @@ namespace Quack
 			//contactPoints.erase(contactPoints.end()-1);
 		}
 
-		Renderer::DrawPolygon(contactPoints.size(), contactPoints.data(), glm::vec3(0.f, 1.f, 1.f));
+		Renderer::DrawPolygon((int)contactPoints.size(), contactPoints.data(), glm::vec3(0.f, 1.f, 1.f));
 
 		return contactPoints;
 	}

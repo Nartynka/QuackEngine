@@ -9,6 +9,7 @@
 #include "IndexBuffer.h"
 #include "Shader.h"
 #include "Texture.h"
+#include "Settings.h"
 
 namespace Quack
 {
@@ -54,7 +55,9 @@ namespace Quack
 			glBindTexture(GL_TEXTURE_2D, textures[i].id);
 		}
 
-		glDrawElements(GL_TRIANGLES, ibo.GetCount(), GL_UNSIGNED_INT, nullptr);
+		//glActiveTexture(GL_TEXTURE0);
+
+		glDrawElements(globalSettings.isWireframeMode ? GL_LINES : GL_TRIANGLES, ibo.GetCount(), GL_UNSIGNED_INT, nullptr);
 	}
 
 	// @TODO: remove passing ibo and just pass ibo.GetCount() because we don't have to bind ibo everytime

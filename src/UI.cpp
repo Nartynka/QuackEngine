@@ -5,6 +5,7 @@
 #include "Entity.h"
 #include "ModelLibrary.h"
 #include "Assert.h"
+#include "Settings.h"
 
 #include "imgui.h"
 #include "backends/imgui_impl_glfw.h"
@@ -39,14 +40,14 @@ namespace Quack
 		Shutdown();
 	}
 
-	void UI::StartFrame()
+	void UI::StartFrame(float dt)
 	{
 		ImGui_ImplOpenGL3_NewFrame();
 		ImGui_ImplGlfw_NewFrame();
 		ImGui::NewFrame();
 
 		RenderMenu();
-		RenderStats();
+		RenderStats(dt);
 
 		// Last created window by imgui takes the focus and we don't want that
 		static bool isFirstFrame = true;
@@ -217,18 +218,18 @@ namespace Quack
 	}
 
 
-	void UI::RenderStats()
+	void UI::RenderStats(float dt)
 	{
 		ImGui::SetNextWindowPos(ImVec2(20, 20));
 		ImGui::Begin("##", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoDecoration);
 
-		ImGui::Text("Warm starting [T]: %s", context->bWarmStart ? "on" : "off");
-		ImGui::Text("Positional correction [Y]: %s", context->bPositionalCorrection ? "on" : "off");
+		ImGui::Text("Warm starting [T]: %s", globalSettings.bWarmStart ? "on" : "off");
+		ImGui::Text("Positional correction [Y]: %s", globalSettings.bPositionalCorrection ? "on" : "off");
 		ImGui::Text("Scene [1-3]: %s", context->GetCurrentSceneName());
-		ImGui::Text("Wireframe [F]: %s", context->isWireframeMode ? "on" : "off");
-		ImGui::Text("Pause [P]: %s", context->isPaused ? "on" : "off");
+		ImGui::Text("Wireframe [F]: %s", globalSettings.isWireframeMode ? "on" : "off");
+		ImGui::Text("Pause [P]: %s", globalSettings.isPaused ? "on" : "off");
 		ImGui::NewLine();
-		ImGui::Text("fps: %.2f (%.2f ms)", 1.f / context->dt, context->dt * 1000);
+		ImGui::Text("fps: %.2f (%.2f ms)", 1.f / dt, dt * 1000);
 
 		ImGui::End();
 	}

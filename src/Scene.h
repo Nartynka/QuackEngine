@@ -32,14 +32,6 @@ namespace Quack
 
 		const char* GetCurrentSceneName();
 
-		float dt;
-
-		bool bWarmStart = true;
-		bool bPositionalCorrection = true;
-		bool isWireframeMode = false;
-		bool isPaused = false;
-		bool shouldDoOneStep = false;
-
 	private:
 		entt::registry registry;
 
