@@ -9,6 +9,7 @@
 #include "IndexBuffer.h"
 #include "Shader.h"
 #include "Texture.h"
+#include "Log.h"
 #include "Settings.h"
 
 namespace Quack
@@ -44,15 +45,27 @@ namespace Quack
 		glDrawArrays(GL_TRIANGLES, 0, count);
 	}
 
-	void Renderer::DrawMesh(const VertexArray& vao, const IndexBuffer& ibo, const std::vector<Texture>& textures, Shader& shader)
+	void Renderer::DrawMesh(const VertexArray& vao, const IndexBuffer& ibo, const std::vector<const Texture*>& textures, Shader& shader)
 	{
 		shader.Bind();
 		vao.Bind();
+		
+		//if(textures.empty())
+		//	QUACK_ERROR("Textures are empty!!!!");
 
 		for (int i = 0; i < textures.size(); i++)
 		{
+			if (!textures[i])
+			{
+				QUACK_ERROR("Texture {} is nullptr!!!!", i);
+				continue;
+			}
+
 			glActiveTexture(GL_TEXTURE0 + i);
-			glBindTexture(GL_TEXTURE_2D, textures[i].id);
+
+			std::string type = textures[i]->type;
+			shader.SetUniformInt(type.c_str(), i);
+			glBindTexture(GL_TEXTURE_2D, textures[i]->id);
 		}
 
 		//glActiveTexture(GL_TEXTURE0);

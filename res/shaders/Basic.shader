@@ -30,7 +30,8 @@ in vec2 ourTexCoord;
 in vec3 normal;
 in vec3 fragPos;
 
-uniform sampler2D sampler;
+uniform sampler2D textureDiffuse;
+
 uniform vec4 inColor;
 
 uniform vec3 lightColor;
@@ -41,7 +42,7 @@ out vec4 color;
 
 void main()
 {
-	vec4 texColor = texture(sampler, ourTexCoord);
+	vec4 texColor = texture(textureDiffuse, ourTexCoord);
 	vec4 fragColor = mix(texColor.rgba, inColor, inColor.a);
 
 	vec3 norm = normalize(normal);

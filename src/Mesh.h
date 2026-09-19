@@ -23,11 +23,10 @@ namespace Quack
 	class Mesh
 	{
 	public:
-		Mesh(const std::vector<Vertex>& vertices, const std::vector<int>& indices, const std::vector<Texture>& textures);
+		Mesh(const std::vector<Vertex>& vertices, const std::vector<int>& indices, const std::vector<const Texture*>& textures);
 		~Mesh();
 
 		void Draw(Shader& shader) const;
-		const std::vector<Texture>& GetTextures() const;
 
 		// Explicitly delete copy operations
 		Mesh(const Mesh&) = delete;
@@ -44,7 +43,7 @@ namespace Quack
 	private:
 		std::vector<Vertex> vertices;
 		std::vector<int> indices;
-		std::vector<Texture> textures;
+		std::vector<const Texture*> textures; // idk if having pointers to the textures from model class is the right approach here
 	
 		void SetupMesh();
 	};

@@ -8,6 +8,6 @@ namespace Quack
 
 	void ModelLibrary::Init()
 	{
-		duck = std::make_unique<Model>("res/models/duck.fbx");
+		duck = std::make_unique<Model>("res/models/duck/duck.fbx");
 	}
 }

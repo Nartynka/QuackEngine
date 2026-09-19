@@ -91,14 +91,14 @@ namespace Quack
 	{
 		glm::vec3 position;
 		glm::quat orientation; // rotation
+		glm::vec3 scale;
 
-		// @TODO: think if transform should be stored or just calculated when rendered
 		glm::mat4 transform = glm::mat4{ 1.0f };
 
 		TransformComponent() = default;
 
-		TransformComponent(glm::vec3 position, float rotationAngle = 0.f, glm::vec3 rotationAxis = glm::vec3(0.f))
-			: position(position)
+		TransformComponent(glm::vec3 position, float rotationAngle = 0.f, glm::vec3 rotationAxis = glm::vec3(0.f), glm::vec3 scale = glm::vec3(1.f))
+			: position(position), scale(scale)
 		{
 			float angle = glm::radians(rotationAngle) / 2;
 			orientation.x = rotationAxis.x * sin(angle);

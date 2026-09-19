@@ -45,6 +45,7 @@ namespace Quack
 			auto& [modelComp, transform] = modelView.get(entity);
 
 			glm::mat4 model = transform.transform;
+			//glm::mat4 model = glm::scale(transform.transform, transform.scale);
 
 			shader.SetUniform4fm("model", glm::value_ptr(model));
 			shader.SetUniform4fv("inColor", glm::value_ptr(modelComp.color));

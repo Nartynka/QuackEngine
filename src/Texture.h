@@ -7,10 +7,11 @@ namespace Quack
 	class Texture
 	{
 	public:
-		// in future maybe this shouldn't be a class
+		Texture(unsigned int id, std::string type, std::string path);
+
 		unsigned int id;
 		std::string type; // @TODO: in future maybe change it to enum or something
-		std::string path; // @TODO: Store path to compare if the texture wasn't already loaded. 
+		std::string path;
 
 		static unsigned int LoadFromFile(const char* path);
 	};

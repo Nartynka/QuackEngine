@@ -9,7 +9,7 @@ namespace Quack
 	IndexBuffer::IndexBuffer(const int* data, unsigned int count) 
 		: count(count)
 	{
-		QUACK_ASSERT(!*data, "Data for index buffer is empty or nullptr!!");
+		QUACK_ASSERT(data != nullptr && /**data==0 && */count!=0, "Data for index buffer is nullptr or doesn't start with 0!!");
 
 		glGenBuffers(1, &bufferId);
 		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, bufferId);

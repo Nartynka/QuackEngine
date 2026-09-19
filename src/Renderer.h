@@ -16,11 +16,12 @@ namespace Quack
 	public:		
 		static void Init();
 
+
 		static Shader* linesShader;
 
 		static void Draw(const VertexArray& vao, const IndexBuffer& ibo, const Shader& shader);
 		static void DrawNotIndexed(const VertexArray& vao, unsigned int count, const Shader& shader);
-		static void DrawMesh(const VertexArray& vao, const IndexBuffer& ibo, const std::vector<Texture>& textures, Shader& shader);
+		static void DrawMesh(const VertexArray& vao, const IndexBuffer& ibo, const std::vector<const Texture*>& textures, Shader& shader);
 		
 		// Debug
 		static void DrawOutline(const VertexArray& vao, const IndexBuffer& ibo, glm::mat4 model, glm::vec3 color = glm::vec3(0.f, 0.5f, 1.f));

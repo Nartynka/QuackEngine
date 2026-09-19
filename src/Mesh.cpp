@@ -9,7 +9,7 @@
 
 namespace Quack
 {
-	Mesh::Mesh(const std::vector<Vertex>& vertices, const std::vector<int>& indices, const std::vector<Texture>& textures)
+	Mesh::Mesh(const std::vector<Vertex>& vertices, const std::vector<int>& indices, const std::vector<const Texture*>& textures)
 		: vertices(vertices), indices(indices), textures(textures)
 	{
 		SetupMesh();
@@ -22,7 +22,7 @@ namespace Quack
 
 	void Mesh::SetupMesh()
 	{
-		// Create OpenGL objects
+		// Create OpenGL buffets
 		vao = std::make_unique<VertexArray>();
 		vao->Bind();
 		vbo = std::make_unique<VertexBuffer>(vertices.data(), (unsigned int)(vertices.size() * sizeof(Vertex)));
@@ -34,6 +34,8 @@ namespace Quack
 		layout.AddElement(2); // Texture coords
 
 		vao->AddBuffer(*vbo, layout);
+
+		// Should I unbind here to make sure the vao is not change anywhere else??
 	}
 
 	void Mesh::Draw(Shader& shader) const
@@ -45,17 +47,7 @@ namespace Quack
 		}
 
 		// @TODO: multiple textures for mesh
-		if (textures.empty())
-		{
-			//QUACK_WARN("Mesh does not have any textures!!");
-		}
 
 		Renderer::DrawMesh(*vao, *ibo, textures, shader);
 	}
-
-	const std::vector<Quack::Texture>& Mesh::GetTextures() const
-	{
-		return textures;
-	}
-
 }

@@ -336,6 +336,7 @@ namespace Quack
 				entity.AddComponent<ShapeComponent>(new NormalCube(halfSize), glm::vec4(0.f, 1.f, 1.f, 1.f));
 			}
 		}
+
 		else if (e.GetKeyCode() == GLFW_KEY_9)
 		{
 			float gap = 0.1f;
@@ -441,7 +442,23 @@ namespace Quack
 
 		glClearColor(0.25f, 0.25f, 0.25f, 1.0f);
 
-		scene->SpawnFloorScene();
+		//scene->SpawnFloorScene();
+
+
+		glm::vec3 position = glm::vec3(0.f, 0.f, -3.f);
+
+		Entity zelda = scene->CreateEntity();
+		zelda.AddComponent<TransformComponent>(position, 0.f, glm::vec3(0.f), glm::vec3(1.f));
+		//zelda.AddComponent<ModelComponent>(new Model("res/models/backpack/backpack.obj"));
+		zelda.AddComponent<ModelComponent>(new Model("res/models/zelda/zelda.gltf"));
+		//zelda.AddComponent<ModelComponent>(new Model("res/models/xbot/xbot.gltf"));
+
+
+
+
+
+
+
 
 
 		LightCube lightCube;
