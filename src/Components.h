@@ -39,13 +39,15 @@ namespace Quack
 		RigidBodyComponent(float mass, glm::vec3 halfSize, float bounce = 0.5f, float frictionCoef = 0.6f)
 			: invMass(1.f / mass), bounce(bounce), frictionCoef(frictionCoef)
 		{
-			// I_xx = 1/12 * m * (h^2 + d^2)	
+			// I_xx = 1/12 * m * (h^2 + d^2)
 			// I_yy = 1/12 * m * (w^2 + d^2)
 			// I_zz = 1/12 * m * (w^2 + h^2)
 
-			invInertiaTensor[0][0] = 1.f / (1.f / 12.f * mass * (halfSize.y * halfSize.y + halfSize.z * halfSize.z));
-			invInertiaTensor[1][1] = 1.f / (1.f / 12.f * mass * (halfSize.x * halfSize.x + halfSize.z * halfSize.z));
-			invInertiaTensor[2][2] = 1.f / (1.f / 12.f * mass * (halfSize.x * halfSize.x + halfSize.y * halfSize.y));
+			const glm::vec3 size = 2.f * halfSize;
+
+			invInertiaTensor[0][0] = 1.f / (1.f / 3.f * mass * (size.y * size.y + size.z * size.z));
+			invInertiaTensor[1][1] = 1.f / (1.f / 3.f * mass * (size.x * size.x + size.z * size.z));
+			invInertiaTensor[2][2] = 1.f / (1.f / 3.f * mass * (size.x * size.x + size.y * size.y));
 		}
 
 		RigidBodyComponent(float mass, float radius, float bounce = 0.5f, float frictionCoef = 0.6f)

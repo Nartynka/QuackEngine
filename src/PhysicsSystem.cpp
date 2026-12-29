@@ -24,6 +24,16 @@ namespace Quack
 	struct Plane;
 	struct Line;
 
+	void ApplyForces(const std::shared_ptr<Scene> scene);
+	
+	void IntegrateVelocity(const std::shared_ptr<Scene> scene, float dt);
+	void IntegratePosition(const std::shared_ptr<Scene> scene, float dt);
+	
+	void UpdateTransform(const std::shared_ptr<Scene> scene);
+	
+	void CheckCollisions(const std::shared_ptr<Scene> scene);
+	void SolveCollisions();
+
 	void SolveVelocityConstraint(RigidBodyComponent& rigidBody1, RigidBodyComponent& rigidBody2, const TransformComponent& transform1, const TransformComponent& transform2, const glm::vec3& normal, const std::vector<glm::vec3>& contactPoints, std::vector<float>& accumulatedImpulses, std::vector<float>& accumulatedFrictions1, std::vector<float>& accumulatedFrictions2);
 	void SolvePositionConstraint(RigidBodyComponent& rigidBody1, RigidBodyComponent& rigidBody2, TransformComponent& transform1, TransformComponent& transform2, const glm::vec3& normal, float penetration, const std::vector<glm::vec3>& contactPoints);
 
@@ -50,10 +60,13 @@ namespace Quack
 		TransformComponent& transform1;
 		TransformComponent& transform2;
 
+		entt::entity entity1 = entt::null;
+		entt::entity entity2 = entt::null;
+
 		glm::vec3 normal;
 		float penetration;
 
-		std::vector<glm::vec3> contactPoints; // @TODO: change to array of max 4 points
+		std::vector<glm::vec3> contactPoints;
 
 		std::vector<glm::vec3> localPoints1;
 		std::vector<glm::vec3> localPoints2;
@@ -82,6 +95,9 @@ namespace Quack
 
 	struct CachedContact
 	{
+		entt::entity entity1 = entt::null;
+		entt::entity entity2 = entt::null;
+
 		glm::vec3 worldPosition;
 		glm::vec3 localPosition1;
 		glm::vec3 localPosition2;
@@ -139,6 +155,19 @@ namespace Quack
 	static RigidBodyComponent staticRigidBody;
 
 
+	void StepPhysics(const std::shared_ptr<Scene> scene, float dt)
+	{
+		ApplyForces(scene);
+
+		IntegrateVelocity(scene, dt);
+
+		CheckCollisions(scene);
+
+		SolveCollisions();
+
+		IntegratePosition(scene, dt);
+	}
+
 	void ApplyForces(const std::shared_ptr<Scene> scene)
 	{
 		auto& registry = scene->GetRegistry();
@@ -159,7 +188,25 @@ namespace Quack
 	}
 
 
-	void Update(const std::shared_ptr<Scene> scene, float dt)
+	void IntegrateVelocity(const std::shared_ptr<Scene> scene, float dt)
+	{
+		auto& registry = scene->GetRegistry();
+		auto view = registry.view<RigidBodyComponent>();
+
+		for (auto entity : view)
+		{
+			auto& [rigidBody] = view.get(entity);
+
+			// linear motion
+			glm::vec3 acceleration = rigidBody.forces * rigidBody.invMass;
+			rigidBody.velocity = rigidBody.velocity * rigidBody.damping + acceleration * dt;
+
+			// angular motion
+			rigidBody.angularVelocity *= rigidBody.damping;
+		}
+	}
+
+	void IntegratePosition(const std::shared_ptr<Scene> scene, float dt)
 	{
 		auto& registry = scene->GetRegistry();
 		auto view = registry.view<RigidBodyComponent, TransformComponent>();
@@ -169,17 +216,9 @@ namespace Quack
 			auto& [rigidBody, transform] = view.get(entity);
 
 			// linear motion
-			glm::vec3 oldVelocity = rigidBody.velocity;
-
-			glm::vec3 acceleration = rigidBody.forces * rigidBody.invMass;
-			rigidBody.velocity = rigidBody.velocity * rigidBody.damping + acceleration * dt;
 			transform.position += rigidBody.velocity * dt;
-			//transform.position += (oldVelocity + rigidBody.velocity) * 0.5f * dt;
-			//Renderer::DrawPoint(transform.position);
 
 			// angular motion
-			rigidBody.angularVelocity *= rigidBody.damping;
-
 			transform.orientation += 0.5f * glm::quat(0.f, rigidBody.angularVelocity) * transform.orientation * dt;
 			transform.orientation = glm::normalize(transform.orientation);
 
@@ -187,6 +226,8 @@ namespace Quack
 				registry.destroy(entity);
 		}
 	}
+
+
 
 	void UpdateTransform(const std::shared_ptr<Scene> scene)
 	{
@@ -264,6 +305,9 @@ namespace Quack
 						
 						ContactManifold manifold = { rigidBody1, rigidBody2, transform1, transform2, normal, penetration, {contactPoint} };
 
+						manifold.entity1 = entity1;
+						manifold.entity2 = entity2;
+
 						manifold.localPoints1.push_back(contactPoint);
 						manifold.localPoints2.push_back(contactPoint);
 
@@ -299,6 +343,9 @@ namespace Quack
 					{
 						ContactManifold manifold(rigidBody1, rigidBody2, transform1, transform2, collisionData.normal, collisionData.penetrationDepth);
 
+						manifold.entity1 = entity1;
+						manifold.entity2 = entity2;
+
 						std::vector<glm::vec3> worldContactPoints = GenerateContactPoints(collisionData);
 
 						std::vector<glm::vec3> local1contactPoints;
@@ -315,30 +362,35 @@ namespace Quack
 						manifold.localPoints2 = local2contactPoints;
 						//rigidBody1.velocity = rigidBody2.velocity = rigidBody1.angularVelocity = rigidBody2.angularVelocity = rigidBody1.gravity = rigidBody2.gravity = glm::vec3(0.f);
 
-						for (int i = 0; i < manifold.contactPoints.size(); i++)
+						if (!globalSettings.bWarmStart)
 						{
-							glm::vec3& newLocalContact1 = manifold.localPoints1[i];
-							glm::vec3& newLocalContact2 = manifold.localPoints2[i];
-
-							glm::vec3& newContact = manifold.contactPoints[i];
-
-							for (CachedContact& oldContactPoint : prevFrameContacts)
+							// @TODO: First check if the entities match and then check if the position
+							// because sometimes this can match wrong pairs and e.g. apply the impulse that was meant for the bottommost cube to the topmost cube
+							for (int i = 0; i < manifold.contactPoints.size(); i++)
 							{
-								if (glm::length2(newContact - oldContactPoint.worldPosition) < PERSISTENT_CONTACT_THRESHOLD_SR ||
-									glm::length2(newLocalContact1 - oldContactPoint.localPosition1) < PERSISTENT_CONTACT_THRESHOLD_SR ||
-									glm::length2(newLocalContact2 - oldContactPoint.localPosition2) < PERSISTENT_CONTACT_THRESHOLD_SR)
-								{
-									//QUACK_LOG("Found point match!");
-									manifold.accumulatedImpulses[i] = oldContactPoint.accumulatedImpulse;
-									manifold.accumulatedFrictions1[i] = oldContactPoint.accumulatedFriction1;
-									manifold.accumulatedFrictions2[i] = oldContactPoint.accumulatedFriction2;
+								glm::vec3& newLocalContact1 = manifold.localPoints1[i];
+								glm::vec3& newLocalContact2 = manifold.localPoints2[i];
 
-									oldContactPoint.accumulatedImpulse = 0.f; // to prevent double-assigning
-									oldContactPoint.accumulatedFriction1 = 0.f;
-									oldContactPoint.accumulatedFriction2 = 0.f;
-									break;
+								glm::vec3& newContact = manifold.contactPoints[i];
+
+								for (CachedContact& oldContactPoint : prevFrameContacts)
+								{
+									if (glm::length2(newContact - oldContactPoint.worldPosition) < PERSISTENT_CONTACT_THRESHOLD_SR ||
+										glm::length2(newLocalContact1 - oldContactPoint.localPosition1) < PERSISTENT_CONTACT_THRESHOLD_SR ||
+										glm::length2(newLocalContact2 - oldContactPoint.localPosition2) < PERSISTENT_CONTACT_THRESHOLD_SR)
+									{
+										//QUACK_LOG("Found point match!");
+										manifold.accumulatedImpulses[i] = oldContactPoint.accumulatedImpulse;
+										manifold.accumulatedFrictions1[i] = oldContactPoint.accumulatedFriction1;
+										manifold.accumulatedFrictions2[i] = oldContactPoint.accumulatedFriction2;
+
+										oldContactPoint.accumulatedImpulse = 0.f; // to prevent double-assigning
+										oldContactPoint.accumulatedFriction1 = 0.f;
+										oldContactPoint.accumulatedFriction2 = 0.f;
+										break;
+									}
+									//QUACK_LOG("To far away :( {}", glm::length2(newLocalContact1 - oldContactPoint.localPosition1));
 								}
-								//QUACK_LOG("To far away :( {}", glm::length2(newLocalContact1 - oldContactPoint.localPosition1));
 							}
 						}
 
@@ -371,6 +423,10 @@ namespace Quack
 
 						// @TODO: Change this!!
 						ContactManifold manifold = { isEntity1Sphere ? rigidBody1 : rigidBody2, isEntity1Sphere ? rigidBody2 : rigidBody1, sphereTransform, cubeTransform, normal, penetration, {closestPoint} };
+						
+						manifold.entity1 = isEntity1Sphere? entity1 : entity2;
+						manifold.entity2 = isEntity1Sphere ? entity2 : entity1;
+
 						manifold.localPoints1.push_back(closestPoint);
 						manifold.localPoints2.push_back(closestPoint);
 						contactManifolds.push_back(manifold);
@@ -392,10 +448,6 @@ namespace Quack
 		if(globalSettings.bWarmStart)
 			for (const ContactManifold& manifold : contactManifolds)
 			{
-				// Right now there can be more than 4 contact points and it breaks the simulation
-				//if(manifold.contactPoints.size() > 4)
-				//	QUACK_LOG("{}", manifold.contactPoints.size());
-
 				glm::mat3 R1 = glm::toMat3(manifold.transform1.orientation);
 				glm::mat3 R2 = glm::toMat3(manifold.transform2.orientation);
 
@@ -406,9 +458,6 @@ namespace Quack
 				{
 					if (manifold.accumulatedImpulses[i] <= 0.f)
 						continue;
-
-					//if (i >= 4)
-					//	break;
 
 					const glm::vec3& contactPoint = manifold.contactPoints[i];
 
@@ -456,19 +505,25 @@ namespace Quack
 				QUACK_ASSERT(manifold.normal != glm::vec3(0.f), "Degenerate normal!!!");
 
 				SolveVelocityConstraint(manifold.rigidBody1, manifold.rigidBody2, manifold.transform1, manifold.transform2, manifold.normal, manifold.contactPoints, manifold.accumulatedImpulses, manifold.accumulatedFrictions1, manifold.accumulatedFrictions2);
-				
-				if(globalSettings.bPositionalCorrection)
-					SolvePositionConstraint(manifold.rigidBody1, manifold.rigidBody2, manifold.transform1, manifold.transform2, manifold.normal, manifold.penetration, manifold.contactPoints);
 			}
 		}
 
 
-		for (const ContactManifold& manifold : contactManifolds)
+		if (globalSettings.bPositionalCorrection)
 		{
-			for (int i = 0; i < manifold.contactPoints.size(); i++)
+			for (int i = 0; i < SOLVER_ITERATIONS; i++)
+				for (ContactManifold& manifold : contactManifolds)
+					SolvePositionConstraint(manifold.rigidBody1, manifold.rigidBody2, manifold.transform1, manifold.transform2, manifold.normal, manifold.penetration, manifold.contactPoints);
+		}
+
+		if (globalSettings.bWarmStart)
+		{
+			for (const ContactManifold& manifold : contactManifolds)
 			{
-				prevFrameContacts.push_back({ manifold.contactPoints[i], manifold.localPoints1[i], manifold.localPoints2[i], manifold.accumulatedImpulses[i], manifold.accumulatedFrictions1[i], manifold.accumulatedFrictions2[i] });
-				//prevFrameContacts.push_back({ manifold.contactPoints[i], manifold.accumulatedImpulses[i], manifold.accumulatedFrictions1[i], manifold.accumulatedFrictions2[i] });
+				for (int i = 0; i < manifold.contactPoints.size(); i++)
+				{
+					prevFrameContacts.push_back({ manifold.entity1, manifold.entity2, manifold.contactPoints[i], manifold.localPoints1[i], manifold.localPoints2[i], manifold.accumulatedImpulses[i], manifold.accumulatedFrictions1[i], manifold.accumulatedFrictions2[i] });
+				}
 			}
 		}
 
@@ -635,6 +690,11 @@ namespace Quack
 
 	void SolvePositionConstraint(RigidBodyComponent& rigidBody1, RigidBodyComponent& rigidBody2, TransformComponent& transform1, TransformComponent& transform2, const glm::vec3& normal, float penetration, const std::vector<glm::vec3>& contactPoints)
 	{
+
+		// THIS FUNCTION IS WRONG!!
+		// The simulation works better without it
+		// @TODO: change this function to positional correction or real Baumgrate stabilization in the solver
+
 		float slop = 0.002f; // allowed penetration
 		float beta = 0.2f;  // how aggressive the correction is, 1 = remove all overlap in one timestep
 	
@@ -986,9 +1046,7 @@ namespace Quack
 	std::vector<glm::vec3> GenerateContactPoints(const Hit& hit)
 	{
 		// After a lot of pain, suffering and floating point errors it's fixed!! \o/
-		// Well almost xD
-		// Same size cube stacks sometimes still generate 6 points instead of 4 due to some floating point error / dividing by almost zero / idk why
-		// But getting same size cube stack to work perfectly it beyond my current knowledge and I did my best to get it working multiple times
+		// It turns out that two rect faces actually can produce more than 4 points (up to 8!)
 		
 		if (hit.isAxisCrossProduct)
 		{
@@ -1063,14 +1121,6 @@ namespace Quack
 		//{
 		//	QUACK_WARN("Less than 4 contact points!! {} Number of points after clipping: {}", contactPoints.size(), clippedPolygon.size());
 		//}
-
-		if (contactPoints.size() > 4)
-		{
-			//QUACK_WARN("More than 4 contact points!!!! {}", contactPoints.size());
-			// @TODO: remove this xD
-			//contactPoints.erase(contactPoints.begin()+4, contactPoints.end());
-			//contactPoints.erase(contactPoints.end()-1);
-		}
 
 		Renderer::DrawPolygon((int)contactPoints.size(), contactPoints.data(), glm::vec3(0.f, 1.f, 1.f));
 
@@ -1210,7 +1260,13 @@ namespace Quack
 					newClippedPolygon.push_back(intersection);
 					newClippedPolygon.push_back(v2);
 				}
-				else if (v1_outside && v2_outside) { /*Both outside (keep nothing)*/ }
+				else if (v1_outside && v2_outside) 
+				{
+					// @TODO: I think i missed one condition here, will investigate in future
+
+					// Both outside (keep nothing)
+					continue;
+				}
 				else if (v1_inside && v2_outside)
 				{
 					// inside outside (keep only intersection)

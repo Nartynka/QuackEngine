@@ -14,15 +14,7 @@ namespace Quack
 	void RenderCollisionShapes(const std::shared_ptr<Scene> scene);
 
 	// Physics
-	void ApplyForces(const std::shared_ptr<Scene> scene);
-
-	void Update(const std::shared_ptr<Scene> scene, float dt);
+	void StepPhysics(const std::shared_ptr<Scene> scene, float dt);
 
 	void UpdateTransform(const std::shared_ptr<Scene> scene);
-
-	void CheckCollisions(const std::shared_ptr<Scene> scene);
-
-	void SolveCollisions();
-
-	//void UpdateConstraints(const std::shared_ptr<Scene> scene, float dt); // Resolve constraints
 }

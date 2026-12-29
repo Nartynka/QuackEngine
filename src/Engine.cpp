@@ -56,14 +56,14 @@ namespace Quack
 
 		camera = std::make_unique<Camera>();
 
-		//ModelLibrary::Init();
+		ModelLibrary::Init();
 
 		QUACK_LOG("Hello Engine!");
 	}
 
 	Engine::~Engine()
 	{
-		window->Shutdown();
+		
 	}
 
 	void Engine::OnEvent(Event& event)
@@ -505,11 +505,8 @@ namespace Quack
 				if (!globalSettings.isPaused || globalSettings.shouldDoOneStep)
 				{
 					// Physics for entities
-					ApplyForces(scene);
-					Update(scene, dt); // Update physics
-					//UpdateConstraints(scene, dt);
-					CheckCollisions(scene);
-					SolveCollisions();
+					StepPhysics(scene, dt);
+
 					UpdateTransform(scene); // Update transformComp with position & rotation from rigidBodyComp after physics simulation
 				}
 
